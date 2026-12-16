@@ -9,6 +9,7 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { VitePWA } from "vite-plugin-pwa";
+import { daeOfflineDownload } from "./offline/vite-plugin";
 
 export default defineConfig({
   tanstackStart: {
@@ -18,6 +19,7 @@ export default defineConfig({
   },
   vite: {
     plugins: [
+      daeOfflineDownload(),
       // Offline app shell. Registration lives only in src/lib/pwa-register.ts.
       VitePWA({
         strategies: "generateSW",

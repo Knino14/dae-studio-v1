@@ -36,3 +36,4 @@ use the editor.
 - Keep MiYunzu gift creation in `src/studio/gift.ts` and its dialog in `SpecialGiftDialog.tsx`; gifts remain ordinary local-first projects so layers, export and sync need no special format.
 - Generate the editable brush showcase in `src/studio/showcase.ts` with the shared procedural brush resources; keep predicted pointer points preview-only and never commit them to layers, QuickShape or history.
 - Generate offline support with `vite-plugin-pwa` and register it only from `src/lib/pwa-register.ts`; the development, iframe and preview-host guards prevent stale preview workers.
+- Build the standalone download through `offline/build.ts` and `src/offline.tsx`; embed every runtime asset inline and use `isStandaloneOffline()` to disable account/cloud behavior only under `file://`.

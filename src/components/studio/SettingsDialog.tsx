@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Camera, Heart, ImagePlus, LoaderCircle, LogOut, RefreshCw, UserRound } from "lucide-react";
+import { Camera, Download, Heart, ImagePlus, LoaderCircle, LogOut, RefreshCw, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import giftAsset from "@/assets/ilustracion-pareja.webp.asset.json";
 import { saveAvatar, saveDisplayName, signOut, useAccount } from "@/studio/account";
 import { clearAll, kvGet, kvSet, listProjects, storageEstimate } from "@/studio/db";
 import { isGiftCode } from "@/studio/gift";
+import { isStandaloneOffline } from "@/studio/offline";
 import { decodeImage, useLastSavedAt } from "@/studio/persistence";
 import { updateSettings, useSettings } from "@/studio/settings";
 import { syncNow, useSyncInfo } from "@/studio/sync";
@@ -217,6 +218,7 @@ export function SettingsDialog({
   onLibraryCleared: () => void;
   onRedeem: () => void;
 }) {
+  const standalone = isStandaloneOffline();
   const s = useSettings();
   const sync = useSyncInfo();
   const { user } = useAccount();
@@ -264,7 +266,13 @@ export function SettingsDialog({
   return (
     <Modal title="Ajustes" onClose={onClose} wide>
       <SectionTitle>Cuenta y perfil</SectionTitle>
-      <AccountSection onSignIn={onSignIn} />
+      {standalone ? (
+        <p className="rounded-2xl bg-track p-3 text-sm text-muted-foreground">
+          Estás usando la App Offline. Tus obras se guardan en este navegador; no necesitas cuenta ni conexión.
+        </p>
+      ) : (
+        <AccountSection onSignIn={onSignIn} />
+      )}
 
       <SectionTitle>Lápiz y ratón</SectionTitle>
       <div className="space-y-3">
@@ -326,26 +334,30 @@ export function SettingsDialog({
       <Toggle label="Mantener pulsado para el cuentagotas" checked={s.longPressEyedropper} onChange={(v) => updateSettings({ longPressEyedropper: v })} />
       <Toggle label="QuickShape" hint="Mantén quieto el final del trazo para crear líneas y formas limpias" checked={s.quickShape} onChange={(v) => updateSettings({ quickShape: v })} />
 
-      <SectionTitle>Copia automática y nube</SectionTitle>
+      <SectionTitle>{standalone ? "Copia automática" : "Copia automática y nube"}</SectionTitle>
       <Toggle
         label="Copia automática silenciosa"
         hint={`Guarda en este dispositivo cada 5 minutos y al salir${lastSaved ? ` · última copia ${time(lastSaved)}` : ""}`}
         checked={s.autoBackup}
         onChange={(v) => updateSettings({ autoBackup: v })}
       />
-      <Toggle
-        label="Sincronización en la nube"
-        hint={user && !s.cloudSync ? syncText.paused : syncText[sync.state]}
-        checked={s.cloudSync}
-        onChange={(v) => {
-          updateSettings({ cloudSync: v });
-          void syncNow();
-        }}
-      />
-      {user && s.cloudSync && (
-        <Button onClick={() => void syncNow()} disabled={sync.state === "syncing"} className="mt-1">
-          <RefreshCw className={sync.state === "syncing" ? "size-4 animate-spin" : "size-4"} /> Sincronizar ahora
-        </Button>
+      {!standalone && (
+        <>
+          <Toggle
+            label="Sincronización en la nube"
+            hint={user && !s.cloudSync ? syncText.paused : syncText[sync.state]}
+            checked={s.cloudSync}
+            onChange={(v) => {
+              updateSettings({ cloudSync: v });
+              void syncNow();
+            }}
+          />
+          {user && s.cloudSync && (
+            <Button onClick={() => void syncNow()} disabled={sync.state === "syncing"} className="mt-1">
+              <RefreshCw className={sync.state === "syncing" ? "size-4 animate-spin" : "size-4"} /> Sincronizar ahora
+            </Button>
+          )}
+        </>
       )}
 
       <SectionTitle>Apariencia</SectionTitle>
@@ -484,6 +496,24 @@ export function SettingsDialog({
         <p role="alert" className="mt-2 rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
           Ese código no es válido. Inténtalo otra vez.
         </p>
+      )}
+
+      {!standalone && (
+        <>
+          <SectionTitle>App Offline</SectionTitle>
+          <div className="space-y-3 rounded-2xl bg-track p-3">
+            <p className="text-xs text-muted-foreground">
+              Un único archivo con todo el estudio, los pinceles y el regalo MiYunzu. Ábrelo sin conexión; tus obras se guardarán en ese navegador.
+            </p>
+            <a
+              href="/dae-studio.html"
+              download="dae-studio.html"
+              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <Download className="size-4" /> Descargar App Offline (.html)
+            </a>
+          </div>
+        </>
       )}
 
       <SectionTitle>Ayuda</SectionTitle>

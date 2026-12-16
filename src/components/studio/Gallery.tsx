@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { useAccount } from "@/studio/account";
 import { listProjects, patchProject } from "@/studio/db";
 import { importFile } from "@/studio/exporters";
+import { isStandaloneOffline } from "@/studio/offline";
 import { createProject, deleteProject, duplicateProject, type NewProjectOptions } from "@/studio/persistence";
 import { ensureShowcaseProject } from "@/studio/showcase";
 import { onLibraryChange, queueSync } from "@/studio/sync";
@@ -93,6 +94,7 @@ export function Gallery({
   const [importing, setImporting] = useState(false);
   const [showcaseBusy, setShowcaseBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const standalone = isStandaloneOffline();
   const { user, profile } = useAccount();
 
   const reload = () => void listProjects().then(setProjects).catch(() => setProjects([]));
@@ -152,22 +154,24 @@ export function Gallery({
             </div>
           </div>
           <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={user ? onOpenSettings : onSignIn}
-              aria-label={user ? "Cuenta y perfil" : "Iniciar sesión"}
-              title={user ? (user.email ?? "Cuenta") : "Iniciar sesión"}
-              className="flex h-10 items-center gap-2 rounded-xl px-2 text-sm hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              <span className="flex size-7 items-center justify-center overflow-hidden rounded-full bg-accent">
-                {profile?.avatarUrl ? (
-                  <img src={profile.avatarUrl} alt="" className="size-full object-cover" />
-                ) : (
-                  <UserRound className="size-4 text-muted-foreground" />
-                )}
-              </span>
-              {!user && <span className="hidden sm:inline">Iniciar sesión</span>}
-            </button>
+            {!standalone && (
+              <button
+                type="button"
+                onClick={user ? onOpenSettings : onSignIn}
+                aria-label={user ? "Cuenta y perfil" : "Iniciar sesión"}
+                title={user ? (user.email ?? "Cuenta") : "Iniciar sesión"}
+                className="flex h-10 items-center gap-2 rounded-xl px-2 text-sm hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <span className="flex size-7 items-center justify-center overflow-hidden rounded-full bg-accent">
+                  {profile?.avatarUrl ? (
+                    <img src={profile.avatarUrl} alt="" className="size-full object-cover" />
+                  ) : (
+                    <UserRound className="size-4 text-muted-foreground" />
+                  )}
+                </span>
+                {!user && <span className="hidden sm:inline">Iniciar sesión</span>}
+              </button>
+            )}
             <IconButton label="Importar obra o imagen" onClick={() => fileRef.current?.click()} disabled={importing}>
               <FolderInput className="size-[18px]" />
             </IconButton>

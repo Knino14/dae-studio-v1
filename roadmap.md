@@ -16,5 +16,7 @@
 - [x] Add real pattern, glow, decorative and foliage brushes with procedural previews.
 - [x] Add an editable multilayer showcase artwork to the gallery.
 - [x] Run unit, compile and browser checks for drawing, filters, showcase and existing gift flows.
+- [x] Add a direct single-file `dae-studio.html` download with the complete app and embedded assets.
+- [x] Verify the downloaded file from `file://`, including drawing, local persistence, PSD export and the MiYunzu gift.
 - [ ] Existing records, auth identities and uploaded artwork files await user exports after preview.
 - [ ] A live emailed password-recovery flow remains unverified; publishing awaits the user.

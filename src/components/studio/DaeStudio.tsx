@@ -6,6 +6,7 @@ import { startAccount, useAccount } from "@/studio/account";
 import { kvGet, kvSet } from "@/studio/db";
 import { ensureGiftProject } from "@/studio/gift";
 import { loadSettings, updateSettings, useSettings } from "@/studio/settings";
+import { isStandaloneOffline } from "@/studio/offline";
 import { queueSync, startSync } from "@/studio/sync";
 import { AuthDialog } from "./AuthDialog";
 import { Gallery } from "./Gallery";
@@ -43,6 +44,7 @@ function useViewportLock() {
 }
 
 export default function DaeStudio() {
+  const standalone = isStandaloneOffline();
   const settings = useSettings();
   const { ready: accountReady, user } = useAccount();
   const [ready, setReady] = useState(false);
@@ -87,8 +89,10 @@ export default function DaeStudio() {
       if (last) setOpenId(last);
       if (!s.onboarded) setTour(true);
       setReady(true);
-      startAccount();
-      startSync();
+      if (!standalone) {
+        startAccount();
+        startSync();
+      }
       void navigator.storage?.persist?.().catch(() => {});
     })();
     return () => {
@@ -133,7 +137,7 @@ export default function DaeStudio() {
     setTour(false);
     const first = !settings.onboarded;
     updateSettings({ onboarded: true });
-    if (first && !settings.accountPrompted && accountReady && !user) setAuth("intro");
+    if (first && !standalone && !settings.accountPrompted && accountReady && !user) setAuth("intro");
   };
 
   if (!ready) return <div className="size-full bg-background" />;
