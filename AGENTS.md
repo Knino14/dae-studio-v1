@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Dae-Studio architecture
+
+- Keep drawing, persistence, import/export and sync logic in `src/studio`, with React screens in `src/components/studio`; the route stays a thin browser-only boundary because canvas and IndexedDB cannot run during SSR.
+- Preserve local-first artwork storage and mirror it to the `artworks` table and private `artworks` bucket only under the signed-in user's ID; owner RLS and per-user paths are the access boundary.
+- Generate offline support with `vite-plugin-pwa` and register it only from `src/lib/pwa-register.ts`; the development, iframe and preview-host guards prevent stale preview workers.

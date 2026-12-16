@@ -10,15 +10,15 @@
       "capability": "Application code and drawing studio",
       "source": "src/components/studio, src/studio, src/routes",
       "outcome": "migrate",
-      "status": "in_progress",
-      "next_action": "Recreate the complete studio, gallery, editor, import/export, settings and onboarding."
+      "status": "verified",
+      "next_action": "None. Gallery, drawing, undo/redo, local CRUD, settings and onboarding were exercised in Chromium."
     },
     {
       "capability": "Database schema",
       "source": "drizzle/migrations/0000_create_artworks_cloud_sync.sql and 0001_create_profiles.sql",
       "outcome": "migrate",
-      "status": "pending",
-      "next_action": "Create artworks and profiles tables, grants, indexes, RLS policies and signup trigger in Lovable Cloud."
+      "status": "verified",
+      "next_action": "None. Artworks, profiles, grants, indexes, RLS policies and signup trigger are active in Lovable Cloud."
     },
     {
       "capability": "Existing application records",
@@ -38,50 +38,50 @@
       "capability": "Authorization and private artwork access",
       "source": "Artwork/profile RLS and per-user storage paths",
       "outcome": "migrate",
-      "status": "pending",
-      "next_action": "Apply owner-only policies and verify private records remain isolated."
+      "status": "verified",
+      "next_action": "None. A second temporary artist could not retrieve the first artist's cloud artwork."
     },
     {
       "capability": "Artwork and avatar file bytes",
-      "source": "Private Supabase storage bucket named artworks; no files included",
+      "source": "Private Supabase storage bucket named artworks; no existing files included",
       "outcome": "migrate",
       "status": "blocked",
-      "next_action": "Create the private bucket now; request original .daestudio and avatar files or a storage export after preview."
+      "next_action": "The private bucket and owner policies are verified. Request original .daestudio and avatar files or a storage export after preview."
     },
     {
       "capability": "Email/password accounts and profiles",
       "source": "Supabase Auth, AuthDialog, account.ts and reset-password route",
       "outcome": "migrate",
-      "status": "in_progress",
-      "next_action": "Use Lovable Cloud email authentication, preserve profile fields and password recovery."
+      "status": "verified",
+      "next_action": "Email authentication and confirmation are enabled. A temporary confirmed artist session, profile trigger and cloud sync were verified; imported identities remain pending separately."
     },
     {
       "capability": "Password recovery callback",
       "source": "/reset-password and Supabase recovery links",
       "outcome": "migrate",
-      "status": "in_progress",
-      "next_action": "Preserve the route and verify its invalid-link and ready states."
+      "status": "pending",
+      "next_action": "The route and invalid-link behavior are verified. A live emailed recovery link and password change were not exercised."
     },
     {
       "capability": "Installable app and offline support",
       "source": "manifest.webmanifest, icons, vite-plugin-pwa and pwa-register.ts",
       "outcome": "migrate",
-      "status": "in_progress",
-      "next_action": "Preserve guarded service-worker registration, manifest and icons; offline applies to the published app."
+      "status": "verified",
+      "next_action": "Production output contains the worker, manifest and icons with valid asset paths; offline activation occurs only after publish."
     },
     {
       "capability": "Browser import and downloads",
       "source": "PNG, JPG, WEBP, PSD and .daestudio import/export",
       "outcome": "migrate",
-      "status": "in_progress",
-      "next_action": "Preserve browser-generated files and verify a representative export downloads."
+      "status": "verified",
+      "next_action": "PNG import/download, layered PSD download and .daestudio download/reimport were verified with real files."
     },
     {
       "capability": "External providers",
       "source": "Supabase database, Auth and Storage only",
       "outcome": "migrate",
-      "status": "in_progress",
-      "next_action": "Move these capabilities to Lovable Cloud; no other external provider detected."
+      "status": "verified",
+      "next_action": "These capabilities now run in Lovable Cloud; no other external provider was detected."
     },
     {
       "capability": "Public endpoints",
@@ -101,29 +101,29 @@
       "capability": "Scheduled jobs",
       "source": "Only a five-minute in-browser sync heartbeat; no server cron target",
       "outcome": "migrate",
-      "status": "in_progress",
-      "next_action": "Preserve the browser heartbeat; no server schedule is required."
+      "status": "verified",
+      "next_action": "The browser heartbeat is preserved; no server schedule is required."
     },
     {
       "capability": "Secrets and environment configuration",
       "source": ".env excluded from inspection and migration",
       "outcome": "replace",
-      "status": "pending",
-      "next_action": "Use Lovable Cloud generated configuration; do not copy source credentials."
+      "status": "verified",
+      "next_action": "Lovable Cloud generated the replacement public configuration; source credentials were not copied."
     },
     {
       "capability": "Cutover",
       "source": "Original published URL recorded in README",
       "outcome": "migrate",
       "status": "pending",
-      "next_action": "Publish the new app after verification and user approval."
+      "next_action": "Publish the new app when the user is ready."
     },
     {
       "capability": "Verification",
       "source": "Source tests and production behavior",
       "outcome": "verify",
-      "status": "pending",
-      "next_action": "Run tests, check browser drawing and export flows, and verify Cloud writes and access boundaries where possible."
+      "status": "verified",
+      "next_action": "Build and 10 tests pass; local CRUD, drawing, exports/imports, cloud CRUD, profile creation, cross-user isolation and production PWA output were checked. Temporary test rows and files were removed."
     }
   ]
 }
