@@ -1,0 +1,129 @@
+{
+  "source": {
+    "type": "code-archive",
+    "name": "dae-studio-main.zip",
+    "app": "Dae-Studio",
+    "stack": "TanStack Start, React, Supabase, IndexedDB, vite-plugin-pwa"
+  },
+  "capabilities": [
+    {
+      "capability": "Application code and drawing studio",
+      "source": "src/components/studio, src/studio, src/routes",
+      "outcome": "migrate",
+      "status": "in_progress",
+      "next_action": "Recreate the complete studio, gallery, editor, import/export, settings and onboarding."
+    },
+    {
+      "capability": "Database schema",
+      "source": "drizzle/migrations/0000_create_artworks_cloud_sync.sql and 0001_create_profiles.sql",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Create artworks and profiles tables, grants, indexes, RLS policies and signup trigger in Lovable Cloud."
+    },
+    {
+      "capability": "Existing application records",
+      "source": "No record export included",
+      "outcome": "migrate",
+      "status": "blocked",
+      "next_action": "Request CSV or JSON exports of artworks and profiles after preview."
+    },
+    {
+      "capability": "Existing auth identities",
+      "source": "No auth user export included",
+      "outcome": "migrate",
+      "status": "blocked",
+      "next_action": "Request user email addresses and original user IDs after preview; preserve profile ownership when supplied."
+    },
+    {
+      "capability": "Authorization and private artwork access",
+      "source": "Artwork/profile RLS and per-user storage paths",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Apply owner-only policies and verify private records remain isolated."
+    },
+    {
+      "capability": "Artwork and avatar file bytes",
+      "source": "Private Supabase storage bucket named artworks; no files included",
+      "outcome": "migrate",
+      "status": "blocked",
+      "next_action": "Create the private bucket now; request original .daestudio and avatar files or a storage export after preview."
+    },
+    {
+      "capability": "Email/password accounts and profiles",
+      "source": "Supabase Auth, AuthDialog, account.ts and reset-password route",
+      "outcome": "migrate",
+      "status": "in_progress",
+      "next_action": "Use Lovable Cloud email authentication, preserve profile fields and password recovery."
+    },
+    {
+      "capability": "Password recovery callback",
+      "source": "/reset-password and Supabase recovery links",
+      "outcome": "migrate",
+      "status": "in_progress",
+      "next_action": "Preserve the route and verify its invalid-link and ready states."
+    },
+    {
+      "capability": "Installable app and offline support",
+      "source": "manifest.webmanifest, icons, vite-plugin-pwa and pwa-register.ts",
+      "outcome": "migrate",
+      "status": "in_progress",
+      "next_action": "Preserve guarded service-worker registration, manifest and icons; offline applies to the published app."
+    },
+    {
+      "capability": "Browser import and downloads",
+      "source": "PNG, JPG, WEBP, PSD and .daestudio import/export",
+      "outcome": "migrate",
+      "status": "in_progress",
+      "next_action": "Preserve browser-generated files and verify a representative export downloads."
+    },
+    {
+      "capability": "External providers",
+      "source": "Supabase database, Auth and Storage only",
+      "outcome": "migrate",
+      "status": "in_progress",
+      "next_action": "Move these capabilities to Lovable Cloud; no other external provider detected."
+    },
+    {
+      "capability": "Public endpoints",
+      "source": "No application API route detected",
+      "outcome": "not_applicable",
+      "status": "verified",
+      "next_action": "None."
+    },
+    {
+      "capability": "Webhooks and external callbacks",
+      "source": "No webhook detected; only the password recovery callback",
+      "outcome": "not_applicable",
+      "status": "verified",
+      "next_action": "None beyond password recovery."
+    },
+    {
+      "capability": "Scheduled jobs",
+      "source": "Only a five-minute in-browser sync heartbeat; no server cron target",
+      "outcome": "migrate",
+      "status": "in_progress",
+      "next_action": "Preserve the browser heartbeat; no server schedule is required."
+    },
+    {
+      "capability": "Secrets and environment configuration",
+      "source": ".env excluded from inspection and migration",
+      "outcome": "replace",
+      "status": "pending",
+      "next_action": "Use Lovable Cloud generated configuration; do not copy source credentials."
+    },
+    {
+      "capability": "Cutover",
+      "source": "Original published URL recorded in README",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Publish the new app after verification and user approval."
+    },
+    {
+      "capability": "Verification",
+      "source": "Source tests and production behavior",
+      "outcome": "verify",
+      "status": "pending",
+      "next_action": "Run tests, check browser drawing and export flows, and verify Cloud writes and access boundaries where possible."
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797409910537,
+      "tag": "0000_create_dae_studio_cloud_sync",
+      "breakpoints": true
+    }
+  ]
+}
