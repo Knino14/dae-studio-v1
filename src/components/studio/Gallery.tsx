@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Copy, FolderInput, Heart, MoreHorizontal, PencilLine, Plus, Settings as SettingsIcon, Trash2, UserRound } from "lucide-react";
+import { Copy, FolderInput, Heart, MoreHorizontal, PencilLine, Plus, Settings as SettingsIcon, Sparkles, Trash2, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { useAccount } from "@/studio/account";
 import { listProjects, patchProject } from "@/studio/db";
 import { importFile } from "@/studio/exporters";
 import { createProject, deleteProject, duplicateProject, type NewProjectOptions } from "@/studio/persistence";
+import { ensureShowcaseProject } from "@/studio/showcase";
 import { onLibraryChange, queueSync } from "@/studio/sync";
 import type { ProjectMeta } from "@/studio/types";
 import { NewCanvasDialog } from "./NewCanvasDialog";
@@ -90,6 +91,7 @@ export function Gallery({
   const [mode, setMode] = useState<"menu" | "rename" | "delete">("menu");
   const [newName, setNewName] = useState("");
   const [importing, setImporting] = useState(false);
+  const [showcaseBusy, setShowcaseBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const { user, profile } = useAccount();
 
@@ -103,6 +105,20 @@ export function Gallery({
     const meta = await createProject(o);
     setCreating(false);
     onOpen(meta.id);
+  };
+  const openShowcase = async () => {
+    if (showcaseBusy) return;
+    setShowcaseBusy(true);
+    try {
+      const meta = await ensureShowcaseProject();
+      toast.success("Obra de prueba lista");
+      onOpen(meta.id);
+      queueSync(800);
+    } catch {
+      toast.error("No se pudo crear la obra de prueba");
+    } finally {
+      setShowcaseBusy(false);
+    }
   };
   const closeMenu = () => {
     setMenu(null);
@@ -161,6 +177,16 @@ export function Gallery({
             <IconButton label="Ajustes" onClick={onOpenSettings}>
               <SettingsIcon className="size-[18px]" />
             </IconButton>
+            <Button
+              variant="secondary"
+              onClick={() => void openShowcase()}
+              disabled={showcaseBusy}
+              aria-label="Crear obra de prueba"
+              title="Crear obra de prueba"
+              className="ml-1 px-3"
+            >
+              <Sparkles className="size-4" /> <span className="hidden lg:inline">Obra de prueba</span>
+            </Button>
             <Button variant="primary" onClick={() => setCreating(true)} className="ml-1">
               <Plus className="size-4" /> <span>Nueva obra</span>
             </Button>
@@ -205,9 +231,14 @@ export function Gallery({
             <p className="mt-1.5 text-sm text-muted-foreground">
               Crea tu primera obra o importa un proyecto, un PSD o una imagen para empezar a pintar.
             </p>
-            <Button variant="primary" onClick={() => setCreating(true)} className="mt-5">
-              <Plus className="size-4" /> Crear mi primera obra
-            </Button>
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              <Button variant="primary" onClick={() => setCreating(true)}>
+                <Plus className="size-4" /> Crear mi primera obra
+              </Button>
+              <Button onClick={() => void openShowcase()} disabled={showcaseBusy}>
+                <Sparkles className="size-4" /> {showcaseBusy ? "Pintando demostración…" : "Ver obra de prueba"}
+              </Button>
+            </div>
           </div>
         ) : (
           <ul className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">

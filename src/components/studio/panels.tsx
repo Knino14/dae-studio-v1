@@ -14,7 +14,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { BRUSH_FAMILIES, BRUSHES_FOR_TOOL, tintedTip, type BrushDef } from "@/studio/brushes";
+import { BRUSH_FAMILIES, BRUSHES_FOR_TOOL, tintedTip, type BrushDef, type BrushFamily } from "@/studio/brushes";
 import type { StudioEngine } from "@/studio/engine";
 import { taperFactor } from "@/studio/pressure";
 import { updateSettings, useSettings } from "@/studio/settings";
@@ -167,10 +167,8 @@ export function BrushPanel({
   const group = engine.tool === "eraser" ? "eraser" : engine.tool === "smudge" ? "smudge" : "brush";
   const brush = engine.currentBrush;
   const p = engine.currentParams;
-  const groups =
-    group === "brush"
-      ? BRUSH_FAMILIES.map((family) => ({ family, items: BRUSHES_FOR_TOOL.brush.filter((b) => b.family === family) }))
-      : [{ family: null, items: BRUSHES_FOR_TOOL[group] }];
+  const [family, setFamily] = useState<BrushFamily>(brush.family);
+  const items = group === "brush" ? BRUSHES_FOR_TOOL.brush.filter((b) => b.family === family) : BRUSHES_FOR_TOOL[group];
   return (
     <PanelShell
       title="Estudio de pinceles"
@@ -192,32 +190,39 @@ export function BrushPanel({
         ]}
         onChange={(g) => engine.setTool(g)}
       />
-      {groups.map(({ family, items }) => (
-        <section key={family ?? group} aria-label={family ?? undefined}>
-          {family && <SectionTitle>{family}</SectionTitle>}
-          <ul className="mt-2 space-y-1">
-            {items.map((b) => (
-              <li key={b.id}>
-                <button
-                  type="button"
-                  aria-pressed={b.id === brush.id}
-                  onClick={() => engine.selectBrush(b.id)}
-                  className={cn(
-                    "grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring",
-                    b.id === brush.id ? "bg-accent ring-1 ring-primary/60" : "hover:bg-accent/60",
-                  )}
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium">{b.name}</span>
-                    <span className="block truncate text-xs text-muted-foreground">{b.hint}</span>
-                  </span>
-                  <BrushPreview brush={b} ink={ink} />
-                </button>
-              </li>
+      {group === "brush" && (
+        <label className="mt-3 block space-y-1.5 text-xs text-muted-foreground">
+          Categoría
+          <SelectInput aria-label="Categoría de pinceles" value={family} onChange={(e) => setFamily(e.target.value as BrushFamily)}>
+            {BRUSH_FAMILIES.map((f) => (
+              <option key={f} value={f}>
+                {f} · {BRUSHES_FOR_TOOL.brush.filter((b) => b.family === f).length}
+              </option>
             ))}
-          </ul>
-        </section>
-      ))}
+          </SelectInput>
+        </label>
+      )}
+      <ul className="mt-3 space-y-1" aria-label={group === "brush" ? family : "Herramientas disponibles"}>
+        {items.map((b) => (
+          <li key={b.id}>
+            <button
+              type="button"
+              aria-pressed={b.id === brush.id}
+              onClick={() => engine.selectBrush(b.id)}
+              className={cn(
+                "grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                b.id === brush.id ? "bg-accent ring-1 ring-primary/60" : "hover:bg-accent/60",
+              )}
+            >
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-medium">{b.name}</span>
+                <span className="block truncate text-xs text-muted-foreground">{b.hint}</span>
+              </span>
+              <BrushPreview brush={b} ink={ink} />
+            </button>
+          </li>
+        ))}
+      </ul>
       <SectionTitle>Ajustes del trazo</SectionTitle>
       <div className="space-y-3">
         <LabeledSlider

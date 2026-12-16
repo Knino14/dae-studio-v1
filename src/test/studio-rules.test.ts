@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { BRUSH_FAMILIES, BRUSHES } from "@/studio/brushes";
 import { floodFill } from "@/studio/fill";
 import { isGiftCode } from "@/studio/gift";
 import { hasRealPressure, simulatedPressure, taperFactor, useSimulatedPressure } from "@/studio/pressure";
@@ -26,6 +27,15 @@ describe("pressure for generic styluses and mouse", () => {
     expect(middle).toBe(1);
     expect(start).toBeLessThan(0.1);
     expect(end).toBeLessThan(0.1);
+  });
+});
+
+describe("brush catalogue", () => {
+  it("keeps unique tools and at least three real options in every family", () => {
+    expect(new Set(BRUSHES.map((b) => b.id)).size).toBe(BRUSHES.length);
+    for (const family of BRUSH_FAMILIES) {
+      expect(BRUSHES.filter((b) => b.kind === "paint" && b.family === family).length).toBeGreaterThanOrEqual(3);
+    }
   });
 });
 

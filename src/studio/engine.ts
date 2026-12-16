@@ -85,6 +85,8 @@ interface Stroke {
   bx1: number;
   by1: number;
   lastSmudge: P | null;
+  /** Predicted points are preview-only and never committed to the layer or history. */
+  predicted: Pt[];
 }
 
 type HistoryEntry =
@@ -144,7 +146,7 @@ export class StudioEngine {
   grid = false;
   gridSize: number;
   workspaceColor = "#2a2a2a";
-  guideColor = "rgba(214,160,205,0.9)";
+  guideColor = "rgba(190,166,240,0.9)";
 
   version = 0;
   /** true when there are changes not yet written to local storage */
@@ -160,6 +162,7 @@ export class StudioEngine {
   private dpr = 1;
   private cssW = 1;
   private cssH = 1;
+  private canvasRect: { left: number; top: number } | null = null;
   private raf = 0;
   private buffer: HTMLCanvasElement;
   private bctx: CanvasRenderingContext2D;
@@ -453,6 +456,7 @@ export class StudioEngine {
     this.raf = 0;
     this.canvas = null;
     this.ctx = null;
+    this.canvasRect = null;
   }
   /** Frees canvas memory when the project is closed. */
   dispose() {
@@ -474,6 +478,7 @@ export class StudioEngine {
     const firstTime = this.cssW <= 1;
     this.cssW = r.width;
     this.cssH = r.height;
+    this.canvasRect = { left: r.left, top: r.top };
     const w = Math.round(r.width * this.dpr);
     const h = Math.round(r.height * this.dpr);
     if (c.width !== w || c.height !== h) {
@@ -530,7 +535,8 @@ export class StudioEngine {
     return [cos, sin, -sin, cos, x * this.dpr, y * this.dpr];
   }
   private local(e: PointerEvent | WheelEvent): P {
-    const r = this.canvas!.getBoundingClientRect();
+    // The canvas is fixed to the viewport; cache its rect to avoid layout reads per coalesced event.
+    const r = this.canvasRect ?? this.canvas!.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   }
 
@@ -591,6 +597,14 @@ export class StudioEngine {
         if (s.taperOut > 0 && !s.snapped) {
           this.runWalker(s, { ...s.walker }, s.total, true, sc, false);
           sc.globalAlpha = 1;
+        }
+        if (s.predicted.length > 1 && !s.snapped) {
+          const pts = s.predicted;
+          const first = pts[0]!;
+          const last = pts[pts.length - 1]!;
+          const preview = { ...s, pts, total: last.d, predicted: [] };
+          const walker = { idx: 0, nextD: first.d + Math.max(0.4, s.params.size * s.brush.spacing), n: s.walker.n };
+          this.runWalker(preview, walker, preview.total, false, sc, false);
         }
         const lc = scratch(1);
         lc.setTransform(...m);
@@ -1045,18 +1059,52 @@ export class StudioEngine {
     }
     const st = this.stroke;
     if (st && st.pointerId === e.pointerId) {
+      const previousPointCount = st.pts.length;
+      const hadPrediction = st.predicted.length > 1;
+      st.predicted = [];
       const list = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : [];
       if (list.length) for (const ev of list) this.strokeMove(st, ev);
       else this.strokeMove(st, e);
-      this.advance(st);
-      this.requestRender();
+      const changed = st.pts.length !== previousPointCount;
+      if (changed) this.advance(st);
+      const predicted = this.predictStroke(st, e);
+      if (changed || predicted || hadPrediction) this.requestRender();
       return;
     }
     if (e.pointerType !== "touch") {
       this.hover = pos;
-      this.requestRender();
+      if (!this.stroke && (this.tool === "brush" || this.tool === "eraser" || this.tool === "smudge")) this.requestRender();
     }
   };
+
+  /** Adds a bounded, disposable prediction to the live stroke coverage, never to document history. */
+  private predictStroke(st: Stroke, e: PointerEvent): boolean {
+    if (st.brush.kind !== "paint" || typeof e.getPredictedEvents !== "function") return false;
+    const events = e
+      .getPredictedEvents()
+      .filter((ev) => ev.pointerId === st.pointerId && ev.timeStamp > e.timeStamp)
+      .slice(0, 2);
+    const first = st.pts[st.pts.length - 1];
+    if (!events.length || !first) return false;
+    const pts: Pt[] = [{ ...first }];
+    let prev: P = first;
+    let distance = first.d;
+    for (const ev of events) {
+      const pos = this.local(ev);
+      const next = this.toDoc(pos.x, pos.y);
+      const length = Math.hypot(next.x - prev.x, next.y - prev.y);
+      if (length < 0.5) continue;
+      const steps = Math.min(24, Math.max(1, Math.ceil(length / Math.max(2, st.params.size * 0.15))));
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        distance += length / steps;
+        pts.push({ x: prev.x + (next.x - prev.x) * t, y: prev.y + (next.y - prev.y) * t, p: st.pressure, d: distance });
+      }
+      prev = { x: next.x, y: next.y };
+    }
+    st.predicted = pts;
+    return pts.length > 1;
+  }
 
   private onUp = (e: PointerEvent) => {
     const wasTouch = this.pointers.delete(e.pointerId);
@@ -1092,6 +1140,7 @@ export class StudioEngine {
   };
 
   private onLeave = () => {
+    if (!this.hover) return;
     this.hover = null;
     this.requestRender();
   };
@@ -1264,6 +1313,7 @@ export class StudioEngine {
       bx1: -Infinity,
       by1: -Infinity,
       lastSmudge: null,
+      predicted: [],
     };
     this.bctx.setTransform(1, 0, 0, 1, 0, 0);
     this.bctx.globalAlpha = 1;
@@ -1300,6 +1350,7 @@ export class StudioEngine {
   }
 
   private trySnap(st: Stroke) {
+    st.predicted = [];
     const shape = detectShape(st.raw);
     if (!shape) return;
     const pts = shapePoints(shape);
@@ -1551,6 +1602,7 @@ export class StudioEngine {
   }
 
   private endStroke(st: Stroke) {
+    st.predicted = [];
     clearTimeout(st.holdTimer);
     const smudge = st.brush.kind === "smudge";
     if (!st.snapped) {
@@ -1599,6 +1651,7 @@ export class StudioEngine {
   private cancelStroke() {
     const st = this.stroke;
     if (!st) return;
+    st.predicted = [];
     clearTimeout(st.holdTimer);
     this.stroke = null;
     this.bctx.setTransform(1, 0, 0, 1, 0, 0);

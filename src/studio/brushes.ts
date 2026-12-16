@@ -2,9 +2,23 @@
 import { ctx2d, makeCanvas, type BrushParams } from "./types";
 
 export type BrushKind = "paint" | "erase" | "smudge";
-type TipShape = "round" | "pencil" | "bristle" | "marker" | "watercolor" | "wax";
+type TipShape =
+  | "round"
+  | "pencil"
+  | "bristle"
+  | "marker"
+  | "watercolor"
+  | "wax"
+  | "halftone"
+  | "crosshatch"
+  | "fabric"
+  | "speckle"
+  | "star"
+  | "leaf"
+  | "petal"
+  | "flower";
 
-export const BRUSH_FAMILIES = ["Pinceles", "Marcadores", "Lápices", "Entintado"] as const;
+export const BRUSH_FAMILIES = ["Pinceles", "Marcadores", "Lápices", "Entintado", "Texturas", "Luz y brillo", "Decorativos"] as const;
 export type BrushFamily = (typeof BRUSH_FAMILIES)[number];
 
 export interface BrushDef {
@@ -169,6 +183,138 @@ export const BRUSHES: BrushDef[] = [
     }),
   ),
   def({
+    id: "acrylic-flat",
+    name: "Acrílico cubriente",
+    hint: "Color denso con una cerda ligeramente irregular",
+    tip: "bristle",
+    hardness: 0.9,
+    spacing: 0.035,
+    grain: 0.18,
+    followDirection: true,
+    pressureSize: 0.25,
+    pressureFlow: 0.15,
+    defaults: { size: 44, opacity: 1, flow: 0.95, stabilization: 0.2 },
+  }),
+  def({
+    id: "halftone-dots",
+    name: "Trama de puntos",
+    hint: "Halftone uniforme para sombras y cómic",
+    family: "Texturas",
+    tip: "halftone",
+    spacing: 0.72,
+    pressureSize: 0.15,
+    pressureFlow: 0.1,
+    defaults: { size: 64, opacity: 0.75, flow: 0.9, stabilization: 0.25 },
+  }),
+  def({
+    id: "crosshatch",
+    name: "Trama cruzada",
+    hint: "Hachurado diagonal para volumen y grafito",
+    family: "Texturas",
+    tip: "crosshatch",
+    spacing: 0.62,
+    followDirection: true,
+    pressureSize: 0.2,
+    pressureFlow: 0.3,
+    defaults: { size: 70, opacity: 0.65, flow: 0.7, stabilization: 0.18 },
+  }),
+  def({
+    id: "fabric-weave",
+    name: "Textura de tela",
+    hint: "Entramado fino para ropa y superficies",
+    family: "Texturas",
+    tip: "fabric",
+    spacing: 0.68,
+    pressureSize: 0,
+    pressureFlow: 0.2,
+    defaults: { size: 76, opacity: 0.55, flow: 0.6, stabilization: 0.25 },
+  }),
+  def({
+    id: "speckle",
+    name: "Salpicadura",
+    hint: "Gotas y partículas irregulares",
+    family: "Texturas",
+    tip: "speckle",
+    spacing: 0.34,
+    jitter: 0.5,
+    pressureSize: 0.35,
+    pressureFlow: 0.55,
+    defaults: { size: 58, opacity: 0.8, flow: 0.75, stabilization: 0.08 },
+  }),
+  def({
+    id: "glow-soft",
+    name: "Halo luminoso",
+    hint: "Luz difusa para brillos y atmósfera",
+    family: "Luz y brillo",
+    hardness: 0,
+    spacing: 0.06,
+    pressureSize: 0.25,
+    pressureFlow: 0.65,
+    defaults: { size: 120, opacity: 0.8, flow: 0.12, stabilization: 0.16 },
+  }),
+  def({
+    id: "star-sparkle",
+    name: "Destello estelar",
+    hint: "Destellos de cuatro puntas con dispersión",
+    family: "Luz y brillo",
+    tip: "star",
+    spacing: 0.72,
+    jitter: 0.42,
+    pressureSize: 0.55,
+    pressureFlow: 0.25,
+    defaults: { size: 54, opacity: 0.95, flow: 0.85, stabilization: 0.08 },
+  }),
+  def({
+    id: "light-dust",
+    name: "Polvo de luz",
+    hint: "Partículas pequeñas para magia y brillo",
+    family: "Luz y brillo",
+    tip: "speckle",
+    spacing: 0.4,
+    jitter: 0.65,
+    pressureSize: 0.4,
+    pressureFlow: 0.5,
+    defaults: { size: 42, opacity: 0.8, flow: 0.55, stabilization: 0.1 },
+  }),
+  def({
+    id: "leaves",
+    name: "Hojas",
+    hint: "Hojas orientadas al movimiento del trazo",
+    family: "Decorativos",
+    tip: "leaf",
+    spacing: 0.62,
+    jitter: 0.35,
+    followDirection: true,
+    pressureSize: 0.35,
+    pressureFlow: 0.15,
+    defaults: { size: 44, opacity: 0.95, flow: 0.9, stabilization: 0.08 },
+  }),
+  def({
+    id: "petals",
+    name: "Pétalos",
+    hint: "Pétalos orgánicos con dispersión natural",
+    family: "Decorativos",
+    tip: "petal",
+    spacing: 0.55,
+    jitter: 0.48,
+    followDirection: true,
+    pressureSize: 0.45,
+    pressureFlow: 0.2,
+    defaults: { size: 34, opacity: 0.9, flow: 0.8, stabilization: 0.08 },
+  }),
+  def({
+    id: "flowers",
+    name: "Flores silvestres",
+    hint: "Flores pequeñas para prados y ornamentos",
+    family: "Decorativos",
+    tip: "flower",
+    spacing: 0.68,
+    jitter: 0.4,
+    pressureSize: 0.4,
+    pressureFlow: 0.1,
+    defaults: { size: 38, opacity: 1, flow: 0.95, stabilization: 0.1 },
+  }),
+  def({
     id: "pencil-hb",
     name: "Lápiz HB",
     hint: "Trazo fino y granulado para bocetos",
@@ -218,7 +364,7 @@ export const BRUSHES: BrushDef[] = [
   }),
   def({
     id: "oil",
-    name: "Óleo / Acrílico",
+    name: "Óleo con cerdas",
     hint: "Pincelada densa con cerdas visibles",
     tip: "bristle",
     spacing: 0.04,
@@ -363,6 +509,90 @@ export function brushTip(b: BrushDef): HTMLCanvasElement {
       img.data[i] = img.data[i]! * (0.3 + 0.7 * rand()) * streak;
     }
     ctx.putImageData(img, 0, 0);
+  } else if (b.tip === "halftone") {
+    ctx.fillStyle = "#fff";
+    for (let y = 8; y < TIP; y += 16) {
+      for (let x = 8; x < TIP; x += 16) {
+        const px = x + ((y / 16) % 2) * 8;
+        ctx.beginPath();
+        ctx.arc(px, y, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  } else if (b.tip === "crosshatch" || b.tip === "fabric") {
+    ctx.strokeStyle = "#fff";
+    ctx.lineCap = "round";
+    ctx.lineWidth = b.tip === "fabric" ? 2 : 3.5;
+    const step = b.tip === "fabric" ? 10 : 17;
+    for (let x = -TIP; x < TIP * 2; x += step) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x + TIP, TIP);
+      ctx.stroke();
+      if (b.tip === "crosshatch") {
+        ctx.beginPath();
+        ctx.moveTo(x + TIP, 0);
+        ctx.lineTo(x, TIP);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, TIP);
+        ctx.stroke();
+      }
+    }
+  } else if (b.tip === "speckle") {
+    ctx.fillStyle = "#fff";
+    for (let i = 0; i < 54; i++) {
+      ctx.globalAlpha = 0.35 + rand() * 0.65;
+      ctx.beginPath();
+      ctx.arc(8 + rand() * (TIP - 16), 8 + rand() * (TIP - 16), 0.8 + rand() * 3.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  } else if (b.tip === "star") {
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 4;
+      const radius = i % 2 === 0 ? 60 : 7;
+      const x = r + Math.cos(a) * radius;
+      const y = r + Math.sin(a) * radius;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fill();
+  } else if (b.tip === "leaf" || b.tip === "petal") {
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.moveTo(r, 7);
+    ctx.bezierCurveTo(TIP - 12, 30, TIP - 20, 90, r, TIP - 7);
+    ctx.bezierCurveTo(12, 90, 12, 30, r, 7);
+    ctx.fill();
+    if (b.tip === "leaf") {
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(r, 18);
+      ctx.lineTo(r, TIP - 12);
+      ctx.stroke();
+      ctx.globalCompositeOperation = "source-over";
+    }
+  } else if (b.tip === "flower") {
+    ctx.fillStyle = "#fff";
+    for (let i = 0; i < 5; i++) {
+      ctx.save();
+      ctx.translate(r, r);
+      ctx.rotate((i * Math.PI * 2) / 5);
+      ctx.beginPath();
+      ctx.ellipse(0, -30, 17, 30, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.beginPath();
+    ctx.arc(r, r, 15, 0, Math.PI * 2);
+    ctx.fill();
   } else {
     // marker: chisel tip, with a softer edge for alcohol and highlighter presets.
     ctx.translate(r, r);
@@ -384,7 +614,10 @@ export function tintedTip(b: BrushDef, color: string): HTMLCanvasElement {
   const key = `${b.tip}|${b.hardness}|${color}`;
   const hit = tintCache.get(key);
   if (hit) return hit;
-  if (tintCache.size > 24) tintCache.clear();
+  if (tintCache.size >= 25) {
+    const oldest = tintCache.keys().next();
+    if (!oldest.done) tintCache.delete(oldest.value);
+  }
   const c = makeCanvas(TIP, TIP);
   const ctx = ctx2d(c);
   ctx.fillStyle = color;

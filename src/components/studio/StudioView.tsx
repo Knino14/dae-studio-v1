@@ -189,7 +189,7 @@ function Workspace({
 
   useEffect(() => {
     engine.workspaceColor = dark ? "#262626" : "#d6d6d6";
-    engine.guideColor = dark ? "rgba(226,170,214,0.95)" : "rgba(150,60,130,0.9)";
+    engine.guideColor = dark ? "rgba(196,181,253,0.95)" : "rgba(109,74,175,0.9)";
     engine.requestRender();
   }, [engine, dark]);
 
