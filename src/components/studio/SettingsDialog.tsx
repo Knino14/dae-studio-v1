@@ -503,7 +503,7 @@ export function SettingsDialog({
           <SectionTitle>App Offline</SectionTitle>
           <div className="space-y-3 rounded-2xl bg-track p-3">
             <p className="text-xs text-muted-foreground">
-              Un único archivo con todo el estudio, los pinceles y el regalo MiYunzu. Ábrelo sin conexión; tus obras se guardarán en ese navegador.
+              Un único archivo con todo el estudio y los pinceles. Ábrelo sin conexión; tus obras se guardarán en ese navegador.
             </p>
             <a
               href="/dae-studio.html"
