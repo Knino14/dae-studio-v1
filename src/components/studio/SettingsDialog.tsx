@@ -381,11 +381,15 @@ export function SettingsDialog({
           <p className="text-sm font-medium">Fondo de pantalla</p>
           <p className="text-xs text-muted-foreground">Personaliza la galería sin alterar el color ni la textura del lienzo.</p>
         </div>
-        <div role="radiogroup" aria-label="Imagen de fondo" className="grid grid-cols-3 gap-2">
+        <div
+          role="radiogroup"
+          aria-label="Imagen de fondo"
+          className={cn("grid gap-2", s.miyunzuUnlocked ? "grid-cols-3" : "grid-cols-2")}
+        >
           {(
             [
               { id: "none", label: "Sin imagen" },
-              { id: "miyunzu", label: "MiYunzu" },
+              ...(s.miyunzuUnlocked ? [{ id: "miyunzu", label: "MiYunzu" } as const] : []),
               { id: "custom", label: "Mi imagen" },
             ] as const
           ).map((option) => (

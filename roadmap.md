@@ -10,5 +10,6 @@
 - [x] Add the MiYunzu redemption, romantic card and reusable 1080 × 1920 gift project.
 - [x] Add built-in/custom interface wallpaper with persistent intensity control.
 - [x] Verify the new tools, gift project, wallpaper, persistence and existing editor workflows.
+- [x] Hide the MiYunzu wallpaper until redemption and verify its persistent unlock.
 - [ ] Existing records, auth identities and uploaded artwork files await user exports after preview.
 - [ ] A live emailed password-recovery flow remains unverified; publishing awaits the user.

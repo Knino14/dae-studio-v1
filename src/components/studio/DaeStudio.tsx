@@ -109,6 +109,11 @@ export default function DaeStudio() {
     if (!id) setRefreshKey((k) => k + 1);
   };
 
+  const revealGift = () => {
+    updateSettings({ miyunzuUnlocked: true });
+    setGift("revealed");
+  };
+
   const redeemGift = async () => {
     if (giftBusy) return;
     setGiftBusy(true);
@@ -134,7 +139,7 @@ export default function DaeStudio() {
   if (!ready) return <div className="size-full bg-background" />;
 
   const wallpaperUrl =
-    settings.wallpaperSource === "miyunzu"
+    settings.wallpaperSource === "miyunzu" && settings.miyunzuUnlocked
       ? giftAsset.url
       : settings.wallpaperSource === "custom"
         ? customWallpaper
@@ -178,7 +183,7 @@ export default function DaeStudio() {
             setTour(true);
           }}
           onLibraryCleared={() => setRefreshKey((k) => k + 1)}
-          onRedeem={() => setGift("revealed")}
+          onRedeem={revealGift}
         />
       )}
       {tour && <Onboarding onDone={finishTour} />}
@@ -186,7 +191,7 @@ export default function DaeStudio() {
         <SpecialGiftDialog
           revealed={gift === "revealed"}
           busy={giftBusy}
-          onReveal={() => setGift("revealed")}
+          onReveal={revealGift}
           onOpen={() => void redeemGift()}
           onDismiss={() => setGift(null)}
         />

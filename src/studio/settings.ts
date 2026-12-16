@@ -21,6 +21,8 @@ export interface Settings {
   quickShape: boolean;
   autoBackup: boolean;
   cloudSync: boolean;
+  /** Unlocked only by redeeming MiYunzu; persisted on this device. */
+  miyunzuUnlocked: boolean;
   wallpaperSource: "none" | "miyunzu" | "custom";
   /** 0.04..0.85: lower values keep the interface quieter and more legible. */
   wallpaperOpacity: number;
@@ -47,6 +49,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quickShape: true,
   autoBackup: true,
   cloudSync: true,
+  miyunzuUnlocked: false,
   wallpaperSource: "none",
   wallpaperOpacity: 0.18,
   wallpaperRevision: 0,
@@ -57,10 +60,17 @@ export const DEFAULT_SETTINGS: Settings = {
 let current: Settings = DEFAULT_SETTINGS;
 const listeners = new Set<() => void>();
 
+/** Prevents a saved or stale wallpaper selection from bypassing the gift unlock. */
+export function normalizeSettings(saved?: Partial<Settings>): Settings {
+  const merged = { ...DEFAULT_SETTINGS, ...(saved ?? {}) };
+  if (merged.wallpaperSource === "miyunzu" && !merged.miyunzuUnlocked) merged.wallpaperSource = "none";
+  return merged;
+}
+
 export async function loadSettings(): Promise<Settings> {
   try {
     const saved = await kvGet<Partial<Settings>>("settings");
-    current = { ...DEFAULT_SETTINGS, ...(saved ?? {}) };
+    current = normalizeSettings(saved);
   } catch {
     current = DEFAULT_SETTINGS;
   }

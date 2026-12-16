@@ -3,6 +3,7 @@ import { floodFill } from "@/studio/fill";
 import { isGiftCode } from "@/studio/gift";
 import { hasRealPressure, simulatedPressure, taperFactor, useSimulatedPressure } from "@/studio/pressure";
 import { detectShape } from "@/studio/quickshape";
+import { normalizeSettings } from "@/studio/settings";
 
 describe("pressure for generic styluses and mouse", () => {
   it("treats a constant 0.5 hardware pressure as no real pressure and simulates it", () => {
@@ -39,6 +40,19 @@ describe("MiYunzu gift code", () => {
     expect(isGiftCode("")).toBe(false);
     expect(isGiftCode("MiYun")).toBe(false);
     expect(isGiftCode("MiYunzu!")).toBe(false);
+  });
+});
+
+describe("MiYunzu wallpaper unlock", () => {
+  it("keeps the special wallpaper hidden before redemption", () => {
+    const settings = normalizeSettings({ wallpaperSource: "miyunzu", miyunzuUnlocked: false });
+    expect(settings.miyunzuUnlocked).toBe(false);
+    expect(settings.wallpaperSource).toBe("none");
+  });
+
+  it("allows the special wallpaper after redemption", () => {
+    const settings = normalizeSettings({ wallpaperSource: "miyunzu", miyunzuUnlocked: true });
+    expect(settings.wallpaperSource).toBe("miyunzu");
   });
 });
 
