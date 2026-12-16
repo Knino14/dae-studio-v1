@@ -1,14 +1,17 @@
 // App shell: loads settings, keeps the iPad viewport locked, and switches between gallery and studio.
 import { useEffect, useState } from "react";
-import { Toaster } from "sonner";
+import { toast, Toaster } from "sonner";
+import giftAsset from "@/assets/ilustracion-pareja.webp.asset.json";
 import { startAccount, useAccount } from "@/studio/account";
 import { kvGet, kvSet } from "@/studio/db";
+import { ensureGiftProject } from "@/studio/gift";
 import { loadSettings, updateSettings, useSettings } from "@/studio/settings";
-import { startSync } from "@/studio/sync";
+import { queueSync, startSync } from "@/studio/sync";
 import { AuthDialog } from "./AuthDialog";
 import { Gallery } from "./Gallery";
 import { Onboarding } from "./Onboarding";
 import { SettingsDialog } from "./SettingsDialog";
+import { SpecialGiftDialog } from "./SpecialGiftDialog";
 import { StudioView } from "./StudioView";
 
 /** iPadOS: block page pinch-zoom and snap the viewport back after the keyboard closes. */
@@ -48,7 +51,32 @@ export default function DaeStudio() {
   const [showSettings, setShowSettings] = useState(false);
   const [auth, setAuth] = useState<"intro" | "plain" | null>(null);
   const [tour, setTour] = useState(false);
+  const [gift, setGift] = useState<"redeem" | "revealed" | null>(null);
+  const [giftBusy, setGiftBusy] = useState(false);
+  const [customWallpaper, setCustomWallpaper] = useState<string | null>(null);
   useViewportLock();
+
+  useEffect(() => {
+    let alive = true;
+    let objectUrl: string | null = null;
+    if (settings.wallpaperSource !== "custom") {
+      setCustomWallpaper(null);
+      return;
+    }
+    void kvGet<Blob>("wallpaper")
+      .then((blob) => {
+        if (!alive || !blob) return;
+        objectUrl = URL.createObjectURL(blob);
+        setCustomWallpaper(objectUrl);
+      })
+      .catch(() => {
+        if (alive) setCustomWallpaper(null);
+      });
+    return () => {
+      alive = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [settings.wallpaperSource, settings.wallpaperRevision]);
 
   useEffect(() => {
     let alive = true;
@@ -81,6 +109,21 @@ export default function DaeStudio() {
     if (!id) setRefreshKey((k) => k + 1);
   };
 
+  const redeemGift = async () => {
+    if (giftBusy) return;
+    setGiftBusy(true);
+    try {
+      const meta = await ensureGiftProject();
+      setGift(null);
+      open(meta.id);
+      queueSync(800);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo preparar el proyecto especial");
+    } finally {
+      setGiftBusy(false);
+    }
+  };
+
   const finishTour = () => {
     setTour(false);
     const first = !settings.onboarded;
@@ -90,8 +133,27 @@ export default function DaeStudio() {
 
   if (!ready) return <div className="size-full bg-background" />;
 
+  const wallpaperUrl =
+    settings.wallpaperSource === "miyunzu"
+      ? giftAsset.url
+      : settings.wallpaperSource === "custom"
+        ? customWallpaper
+        : null;
+
   return (
-    <div className="h-dvh w-full overflow-hidden bg-background text-foreground">
+    <div className="relative h-dvh w-full overflow-hidden bg-background text-foreground">
+      {wallpaperUrl && (
+        <img
+          src={wallpaperUrl}
+          alt=""
+          width={1080}
+          height={1920}
+          fetchPriority="high"
+          draggable={false}
+          className="pointer-events-none absolute inset-0 size-full object-cover"
+          style={{ opacity: settings.wallpaperOpacity }}
+        />
+      )}
       {openId ? (
         <StudioView key={openId} projectId={openId} onExit={() => open(null)} onOpenSettings={() => setShowSettings(true)} />
       ) : (
@@ -100,6 +162,7 @@ export default function DaeStudio() {
           onOpen={open}
           onOpenSettings={() => setShowSettings(true)}
           onSignIn={() => setAuth("plain")}
+          onOpenGift={() => setGift("redeem")}
         />
       )}
       {showSettings && (
@@ -115,9 +178,19 @@ export default function DaeStudio() {
             setTour(true);
           }}
           onLibraryCleared={() => setRefreshKey((k) => k + 1)}
+          onRedeem={() => setGift("revealed")}
         />
       )}
       {tour && <Onboarding onDone={finishTour} />}
+      {gift && (
+        <SpecialGiftDialog
+          revealed={gift === "revealed"}
+          busy={giftBusy}
+          onReveal={() => setGift("revealed")}
+          onOpen={() => void redeemGift()}
+          onDismiss={() => setGift(null)}
+        />
+      )}
       {auth && (
         <AuthDialog
           intro={auth === "intro"}

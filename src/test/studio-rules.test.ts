@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { floodFill } from "@/studio/fill";
+import { isGiftCode } from "@/studio/gift";
 import { hasRealPressure, simulatedPressure, taperFactor, useSimulatedPressure } from "@/studio/pressure";
 import { detectShape } from "@/studio/quickshape";
 
@@ -24,6 +25,20 @@ describe("pressure for generic styluses and mouse", () => {
     expect(middle).toBe(1);
     expect(start).toBeLessThan(0.1);
     expect(end).toBeLessThan(0.1);
+  });
+});
+
+describe("MiYunzu gift code", () => {
+  it("accepts the exact word without regard to case or surrounding spaces", () => {
+    expect(isGiftCode("MiYunzu")).toBe(true);
+    expect(isGiftCode("  miyunzu  ")).toBe(true);
+    expect(isGiftCode("MIYUNZU")).toBe(true);
+  });
+
+  it("rejects empty, partial and different codes", () => {
+    expect(isGiftCode("")).toBe(false);
+    expect(isGiftCode("MiYun")).toBe(false);
+    expect(isGiftCode("MiYunzu!")).toBe(false);
   });
 });
 

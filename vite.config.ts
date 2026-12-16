@@ -43,7 +43,8 @@ export default defineConfig({
               options: { networkTimeoutSeconds: 4 },
             },
             {
-              urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/assets/"),
+              urlPattern: ({ url, sameOrigin }) =>
+                sameOrigin && (url.pathname.startsWith("/assets/") || url.pathname.startsWith("/__l5e/assets-v1/")),
               handler: "CacheFirst",
               options: { cacheName: "dae-studio-assets", expiration: { maxEntries: 200 } },
             },

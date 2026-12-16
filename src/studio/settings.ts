@@ -21,6 +21,11 @@ export interface Settings {
   quickShape: boolean;
   autoBackup: boolean;
   cloudSync: boolean;
+  wallpaperSource: "none" | "miyunzu" | "custom";
+  /** 0.04..0.85: lower values keep the interface quieter and more legible. */
+  wallpaperOpacity: number;
+  /** Changes whenever the custom image is replaced, even if the source stays custom. */
+  wallpaperRevision: number;
   onboarded: boolean;
   accountPrompted: boolean;
 }
@@ -42,6 +47,9 @@ export const DEFAULT_SETTINGS: Settings = {
   quickShape: true,
   autoBackup: true,
   cloudSync: true,
+  wallpaperSource: "none",
+  wallpaperOpacity: 0.18,
+  wallpaperRevision: 0,
   onboarded: false,
   accountPrompted: false,
 };

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Copy, FolderInput, MoreHorizontal, PencilLine, Plus, Settings as SettingsIcon, Trash2, UserRound } from "lucide-react";
+import { Copy, FolderInput, Heart, MoreHorizontal, PencilLine, Plus, Settings as SettingsIcon, Trash2, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { useAccount } from "@/studio/account";
 import { listProjects, patchProject } from "@/studio/db";
@@ -76,11 +76,13 @@ export function Gallery({
   onOpen,
   onOpenSettings,
   onSignIn,
+  onOpenGift,
 }: {
   refreshKey: number;
   onOpen: (id: string) => void;
   onOpenSettings: () => void;
   onSignIn: () => void;
+  onOpenGift: () => void;
 }) {
   const [projects, setProjects] = useState<ProjectMeta[] | null>(null);
   const [creating, setCreating] = useState(false);
@@ -108,7 +110,7 @@ export function Gallery({
   };
 
   return (
-    <div className="scroll-y size-full bg-background">
+    <div className="scroll-y relative size-full bg-transparent">
       <div
         className="mx-auto max-w-6xl px-4 pb-10 sm:px-6"
         style={{
@@ -116,7 +118,7 @@ export function Gallery({
           paddingBottom: "calc(env(safe-area-inset-bottom) + 2.5rem)",
         }}
       >
-        <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+        <header className="glass grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl px-3">
           <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
             <img
               src="/icons/icon-192.png"
@@ -153,6 +155,9 @@ export function Gallery({
             <IconButton label="Importar obra o imagen" onClick={() => fileRef.current?.click()} disabled={importing}>
               <FolderInput className="size-[18px]" />
             </IconButton>
+            <IconButton label="Un detalle especial" onClick={onOpenGift}>
+              <Heart className="size-[18px]" />
+            </IconButton>
             <IconButton label="Ajustes" onClick={onOpenSettings}>
               <SettingsIcon className="size-[18px]" />
             </IconButton>
@@ -187,7 +192,7 @@ export function Gallery({
         />
 
         {projects === null ? null : projects.length === 0 ? (
-          <div className="mx-auto mt-16 flex max-w-sm flex-col items-center text-center">
+          <div className="glass mx-auto mt-16 flex max-w-sm flex-col items-center rounded-3xl p-6 text-center">
             <img
               src="/icons/icon-512.png"
               alt=""

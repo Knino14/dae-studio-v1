@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { Camera, LoaderCircle, LogOut, RefreshCw, UserRound } from "lucide-react";
+import { Camera, Heart, ImagePlus, LoaderCircle, LogOut, RefreshCw, UserRound } from "lucide-react";
 import { toast } from "sonner";
+import giftAsset from "@/assets/ilustracion-pareja.webp.asset.json";
 import { saveAvatar, saveDisplayName, signOut, useAccount } from "@/studio/account";
 import { clearAll, kvGet, kvSet, listProjects, storageEstimate } from "@/studio/db";
-import { useLastSavedAt } from "@/studio/persistence";
+import { isGiftCode } from "@/studio/gift";
+import { decodeImage, useLastSavedAt } from "@/studio/persistence";
 import { updateSettings, useSettings } from "@/studio/settings";
 import { syncNow, useSyncInfo } from "@/studio/sync";
+import { cn } from "@/lib/utils";
 import { TaperControls } from "./panels";
 import { Button, LabeledSlider, Modal, SectionTitle, Segmented, TextInput, Toggle } from "./ui";
 
@@ -205,20 +208,29 @@ export function SettingsDialog({
   onSignIn,
   onReplayTour,
   onLibraryCleared,
+  onRedeem,
 }: {
   inStudio: boolean;
   onClose: () => void;
   onSignIn: () => void;
   onReplayTour: () => void;
   onLibraryCleared: () => void;
+  onRedeem: () => void;
 }) {
   const s = useSettings();
   const sync = useSyncInfo();
   const { user } = useAccount();
   const lastSaved = useLastSavedAt();
   const [code, setCode] = useState("");
-  const [redeemed, setRedeemed] = useState(false);
+  const [invalidCode, setInvalidCode] = useState(false);
+  const [hasCustomWallpaper, setHasCustomWallpaper] = useState(false);
+  const [wallpaperBusy, setWallpaperBusy] = useState(false);
+  const wallpaperInput = useRef<HTMLInputElement>(null);
   const ink = s.theme === "dark" ? "#ececec" : "#262626";
+
+  useEffect(() => {
+    void kvGet<Blob>("wallpaper").then((blob) => setHasCustomWallpaper(Boolean(blob)));
+  }, []);
 
   const syncText: Record<typeof sync.state, string> = {
     "signed-out": "Inicia sesión para activar la sincronización.",
@@ -227,6 +239,26 @@ export function SettingsDialog({
     syncing: "Sincronizando…",
     error: "Hubo un problema al sincronizar. Se reintentará automáticamente.",
     paused: "Sincronización en pausa.",
+  };
+
+  const saveWallpaper = async (file: File) => {
+    if (file.size > 20 * 1024 * 1024) {
+      toast.error("Elige una imagen de menos de 20 MB");
+      return;
+    }
+    setWallpaperBusy(true);
+    try {
+      const image = await decodeImage(file);
+      if ("close" in image && typeof image.close === "function") image.close();
+      await kvSet("wallpaper", file);
+      setHasCustomWallpaper(true);
+      updateSettings({ wallpaperSource: "custom", wallpaperRevision: s.wallpaperRevision + 1 });
+      toast.success("Fondo de pantalla actualizado");
+    } catch {
+      toast.error("No se pudo leer esa imagen");
+    } finally {
+      setWallpaperBusy(false);
+    }
   };
 
   return (
@@ -344,6 +376,70 @@ export function SettingsDialog({
         </div>
       </div>
 
+      <div className="mt-4 space-y-3 rounded-2xl bg-track p-3">
+        <div>
+          <p className="text-sm font-medium">Fondo de pantalla</p>
+          <p className="text-xs text-muted-foreground">Personaliza la galería sin alterar el color ni la textura del lienzo.</p>
+        </div>
+        <div role="radiogroup" aria-label="Imagen de fondo" className="grid grid-cols-3 gap-2">
+          {(
+            [
+              { id: "none", label: "Sin imagen" },
+              { id: "miyunzu", label: "MiYunzu" },
+              { id: "custom", label: "Mi imagen" },
+            ] as const
+          ).map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              role="radio"
+              aria-checked={s.wallpaperSource === option.id}
+              disabled={option.id === "custom" && !hasCustomWallpaper}
+              onClick={() => updateSettings({ wallpaperSource: option.id })}
+              className={cn(
+                "flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-40",
+                s.wallpaperSource === option.id ? "bg-card text-foreground shadow-xs ring-1 ring-primary/60" : "bg-background/45 text-muted-foreground hover:bg-accent",
+              )}
+            >
+              {option.id === "miyunzu" ? (
+                <img src={giftAsset.url} alt="" loading="lazy" width={40} height={40} className="size-10 rounded-lg object-cover" />
+              ) : option.id === "custom" ? (
+                <ImagePlus className="size-5" aria-hidden />
+              ) : (
+                <span className="size-5 rounded-full border border-current" aria-hidden />
+              )}
+              <span className="truncate">{option.label}</span>
+            </button>
+          ))}
+        </div>
+        <input
+          ref={wallpaperInput}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          aria-label="Archivo de fondo de pantalla"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (file) void saveWallpaper(file);
+          }}
+        />
+        <Button onClick={() => wallpaperInput.current?.click()} disabled={wallpaperBusy} className="w-full">
+          {wallpaperBusy ? <LoaderCircle className="size-4 animate-spin" /> : <ImagePlus className="size-4" />}
+          {hasCustomWallpaper ? "Cambiar mi imagen…" : "Subir una imagen…"}
+        </Button>
+        <LabeledSlider
+          label="Opacidad de la imagen"
+          display={pct(s.wallpaperOpacity)}
+          value={s.wallpaperOpacity}
+          min={0.04}
+          max={0.85}
+          step={0.01}
+          onChange={(v) => updateSettings({ wallpaperOpacity: v })}
+        />
+        <p className="text-xs text-muted-foreground">Una opacidad menor atenúa el fondo para dar prioridad a textos y botones.</p>
+      </div>
+
       <SectionTitle>Almacenamiento</SectionTitle>
       {inStudio ? (
         <p className="text-sm text-muted-foreground">Vuelve a la galería para gestionar el almacenamiento.</p>
@@ -356,7 +452,10 @@ export function SettingsDialog({
         className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          if (code.trim()) setRedeemed(true);
+          if (isGiftCode(code)) {
+            onClose();
+            onRedeem();
+          } else setInvalidCode(true);
         }}
       >
         <TextInput
@@ -364,21 +463,22 @@ export function SettingsDialog({
           value={code}
           onChange={(e) => {
             setCode(e.target.value);
-            setRedeemed(false);
+            setInvalidCode(false);
           }}
           placeholder="Escribe tu código"
           autoCapitalize="characters"
           autoComplete="off"
           spellCheck={false}
           maxLength={40}
+          aria-invalid={invalidCode}
         />
         <Button type="submit" variant="primary" disabled={!code.trim()}>
-          Canjear
+          <Heart className="size-4" /> Canjear
         </Button>
       </form>
-      {redeemed && (
-        <p role="status" className="mt-2 rounded-xl bg-primary/10 px-3 py-2 text-sm">
-          Próximamente disponible — función en preparación
+      {invalidCode && (
+        <p role="alert" className="mt-2 rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          Ese código no es válido. Inténtalo otra vez.
         </p>
       )}
 

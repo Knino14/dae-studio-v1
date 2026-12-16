@@ -397,10 +397,11 @@ function Workspace({
           vertical
           label="Tamaño del pincel"
           value={params.size}
-          min={1}
+          min={0.5}
           max={600}
+          step={0.5}
           log
-          onChange={(v) => engine.setParams({ size: Math.max(1, Math.round(v)) })}
+          onChange={(v) => engine.setParams({ size: Math.max(0.5, v) })}
           className={cn("h-32 min-h-16 shrink", !paintTool && "pointer-events-none opacity-40")}
         />
         <span className="mt-1 text-[10px] tabular-nums text-muted-foreground" aria-hidden>

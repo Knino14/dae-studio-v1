@@ -2,13 +2,17 @@
 import { ctx2d, makeCanvas, type BrushParams } from "./types";
 
 export type BrushKind = "paint" | "erase" | "smudge";
-type TipShape = "round" | "pencil" | "bristle" | "marker" | "watercolor";
+type TipShape = "round" | "pencil" | "bristle" | "marker" | "watercolor" | "wax";
+
+export const BRUSH_FAMILIES = ["Pinceles", "Marcadores", "Lápices", "Entintado"] as const;
+export type BrushFamily = (typeof BRUSH_FAMILIES)[number];
 
 export interface BrushDef {
   id: string;
   name: string;
   hint: string;
   kind: BrushKind;
+  family: BrushFamily;
   tip: TipShape;
   hardness: number;
   /** distance between stamps as a fraction of the stamp size */
@@ -27,6 +31,7 @@ export interface BrushDef {
 
 const def = (b: Partial<BrushDef> & Pick<BrushDef, "id" | "name" | "hint" | "defaults">): BrushDef => ({
   kind: "paint",
+  family: b.id.startsWith("pencil-") ? "Lápices" : b.id === "ink" ? "Entintado" : b.id === "marker" ? "Marcadores" : "Pinceles",
   tip: "round",
   hardness: 0.9,
   spacing: 0.06,
@@ -41,6 +46,128 @@ const def = (b: Partial<BrushDef> & Pick<BrushDef, "id" | "name" | "hint" | "def
 });
 
 export const BRUSHES: BrushDef[] = [
+  def({
+    id: "brush-soft",
+    name: "Pincel suave",
+    hint: "Veladuras suaves para piel, luz y sombras",
+    hardness: 0.28,
+    spacing: 0.055,
+    pressureSize: 0.35,
+    pressureFlow: 0.65,
+    defaults: { size: 54, opacity: 0.85, flow: 0.22, stabilization: 0.18 },
+  }),
+  def({
+    id: "brush-round-hard",
+    name: "Pincel redondo duro",
+    hint: "Formas limpias y bordes firmes",
+    hardness: 0.98,
+    spacing: 0.03,
+    pressureSize: 0.55,
+    pressureFlow: 0.08,
+    defaults: { size: 24, opacity: 1, flow: 0.95, stabilization: 0.25 },
+  }),
+  def({
+    id: "brush-textured",
+    name: "Pincel texturizado",
+    hint: "Cerdas irregulares y grano de papel",
+    tip: "bristle",
+    spacing: 0.055,
+    grain: 0.48,
+    grainScale: 1.7,
+    jitter: 0.035,
+    followDirection: true,
+    pressureSize: 0.4,
+    pressureFlow: 0.4,
+    defaults: { size: 46, opacity: 0.92, flow: 0.65, stabilization: 0.18 },
+  }),
+  def({
+    id: "gpen",
+    name: "G-pen de tinta",
+    hint: "Entintado expresivo con presión pronunciada",
+    family: "Entintado",
+    hardness: 0.98,
+    spacing: 0.025,
+    pressureSize: 0.96,
+    pressureFlow: 0,
+    defaults: { size: 12, opacity: 1, flow: 1, stabilization: 0.52 },
+  }),
+  def({
+    id: "marker-alcohol",
+    name: "Marcador de alcohol",
+    hint: "Plumón biselado de mezcla suave",
+    family: "Marcadores",
+    tip: "marker",
+    hardness: 0.62,
+    spacing: 0.04,
+    pressureSize: 0.08,
+    pressureFlow: 0,
+    defaults: { size: 48, opacity: 0.42, flow: 0.22, stabilization: 0.22 },
+  }),
+  def({
+    id: "fineliner",
+    name: "Rotulador fino",
+    hint: "Línea precisa para detalles y escritura",
+    family: "Marcadores",
+    hardness: 0.96,
+    spacing: 0.025,
+    pressureSize: 0.08,
+    pressureFlow: 0,
+    defaults: { size: 4, opacity: 0.95, flow: 1, stabilization: 0.38 },
+  }),
+  def({
+    id: "highlighter",
+    name: "Marcador resaltador",
+    hint: "Punta biselada amplia y translúcida",
+    family: "Marcadores",
+    tip: "marker",
+    hardness: 0.48,
+    spacing: 0.035,
+    pressureSize: 0,
+    pressureFlow: 0,
+    defaults: { size: 58, opacity: 0.3, flow: 0.18, stabilization: 0.3 },
+  }),
+  def({
+    id: "colored-pencil",
+    name: "Lápiz de color",
+    hint: "Textura cerosa con grano de madera",
+    family: "Lápices",
+    tip: "pencil",
+    hardness: 0.7,
+    spacing: 0.075,
+    grain: 0.52,
+    grainScale: 1.3,
+    jitter: 0.045,
+    pressureSize: 0.3,
+    pressureFlow: 0.6,
+    defaults: { size: 12, opacity: 0.88, flow: 0.62, stabilization: 0.12 },
+  }),
+  def({
+    id: "crayon-wax",
+    name: "Crayola de cera",
+    hint: "Trazo ancho, cálido y muy texturizado",
+    family: "Lápices",
+    tip: "wax",
+    spacing: 0.065,
+    grain: 0.82,
+    grainScale: 2.4,
+    jitter: 0.09,
+    pressureSize: 0.25,
+    pressureFlow: 0.55,
+    defaults: { size: 28, opacity: 0.95, flow: 0.72, stabilization: 0.08 },
+  }),
+  ...([0.1, 0.3, 0.5, 0.8] as const).map((mm, i) =>
+    def({
+      id: `pen-${String(mm).replace(".", "")}`,
+      name: `Estilógrafo ${mm.toFixed(1)} mm`,
+      hint: "Trazo calibrado, nítido y estable",
+      family: "Entintado",
+      hardness: 1,
+      spacing: 0.02,
+      pressureSize: 0,
+      pressureFlow: 0,
+      defaults: { size: [1.5, 2.5, 4, 6][i] ?? 1.5, opacity: 1, flow: 1, stabilization: 0.65 },
+    }),
+  ),
   def({
     id: "pencil-hb",
     name: "Lápiz HB",
@@ -228,15 +355,25 @@ export function brushTip(b: BrushDef): HTMLCanvasElement {
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+  } else if (b.tip === "wax") {
+    roundTip(ctx, 0.76);
+    const img = ctx.getImageData(0, 0, TIP, TIP);
+    for (let i = 3; i < img.data.length; i += 4) {
+      const streak = 0.72 + 0.28 * Math.sin((i / 4) * 0.31);
+      img.data[i] = img.data[i]! * (0.3 + 0.7 * rand()) * streak;
+    }
+    ctx.putImageData(img, 0, 0);
   } else {
-    // marker: chisel tip
+    // marker: chisel tip, with a softer edge for alcohol and highlighter presets.
     ctx.translate(r, r);
     ctx.rotate(-Math.PI / 4);
+    if (b.hardness < 0.9) ctx.filter = `blur(${(0.9 - b.hardness) * 5}px)`;
     ctx.fillStyle = "#fff";
     ctx.beginPath();
     ctx.roundRect(-r * 0.92, -r * 0.34, r * 1.84, r * 0.68, r * 0.2);
     ctx.fill();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.filter = "none";
   }
   tipCache.set(key, c);
   return c;
